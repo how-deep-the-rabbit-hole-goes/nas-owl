@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- NAS Owl card demo with simulated states. SPDX-License-Identifier: MIT -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS-Owl-Karte Demo</title>
+<style>
+  :root { --primary-color: #03a9f4; --secondary-text-color: #727272; --divider-color: rgba(0,0,0,.12);
+    --success-color: #43a047; --warning-color: #ffa600; --error-color: #db4437; --info-color: #039be5; }
+  body { margin: 0; padding: 16px; background: #f5f5f5; font-family: Roboto, system-ui, sans-serif; color: #212121; }
+  h1 { font-size: 16px; font-weight: 500; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+  nas-owl-card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  @media (prefers-color-scheme: dark) {
+    :root { --secondary-text-color: #9b9b9b; --divider-color: rgba(255,255,255,.12); }
+    body { background: #111; color: #e1e1e1; }
+    nas-owl-card { background: #1c1c1c; }
+  }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<div class="grid" id="grid"></div>
+<script type="module">
+import "../../custom_components/nas_owl/frontend/nas-owl-card.js";
+
+const LANG = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "de";
+const T = (de, en) => (LANG === "en" ? en : de);
+document.getElementById("title").textContent = T("NAS-Owl-Karte – Demo mit nachgebildeten Zuständen (kein Home Assistant)", "NAS Owl card – demo with simulated states (no Home Assistant)");
+const now = Date.now();
+const iso = (msAgo) => new Date(now - msAgo).toISOString();
+
+function scenario(name, opts) {
+  const entities = {};
+  const states = {};
+  const dev = "dev-" + name;
+  const add = (id, platform, device, tk, state, attributes = {}) => {
+    entities[id] = { entity_id: id, platform, device_id: device, translation_key: tk };
+    states[id] = { entity_id: id, state, attributes, last_updated: iso(0) };
+  };
+  add(`binary_sensor.${name}_problem`, "nas_owl", dev, "problem", opts.problem ? "on" : "off");
+  add(`binary_sensor.${name}_reachable`, "nas_owl", dev, "reachable", opts.unreachable ? "off" : "on");
+  add(`sensor.${name}_alarms`, "nas_owl", dev, "alarms", String((opts.alarms || []).length), { alarms: opts.alarms || [] });
+  add(`sensor.${name}_last_update`, "nas_owl", dev, "last_update", iso(opts.age || 90000));
+  for (const a of opts.arrays || []) {
+    add(`sensor.${name}_${a.name}`, "nas_owl", dev, "array_status", opts.unreachable ? "unavailable" : a.status, {
+      array: a.name, role: a.role, level: "raid1", mount: a.role === "data" ? "/mnt/HD/HD_a2" : null, raid_disks: 2, members: a.members,
+    });
+    add(`sensor.${name}_${a.name}_progress`, "nas_owl", dev, "array_progress", a.progress != null ? String(a.progress) : "unknown", { array: a.name, unit_of_measurement: "%" });
+    add(`sensor.${name}_${a.name}_finish`, "nas_owl", dev, "array_finish", a.finish || "unknown", { array: a.name });
+  }
+  if (!opts.unreachable) {
+    add(`sensor.${name}_hd_a2_used_pct`, "nas_owl", dev, "volume_used_pct", String(opts.used || 32.1), { volume: "HD_a2", unit_of_measurement: "%" });
+    add(`sensor.${name}_hd_a2_free`, "nas_owl", dev, "volume_free", String(Math.round(3662 * (1 - (opts.used || 32.1) / 100))), { volume: "HD_a2", unit_of_measurement: "GiB" });
+    for (const d of ["sda", "sdb"]) {
+      add(`sensor.${name}_${d}_last_active`, "nas_owl", dev, "disk_last_active", iso(d === "sda" ? 40 * 60000 : 3 * 60000), { disk: d, model: "WDC WD40EFAX-68J", smart_sniffer_device_id: "ss-" + d });
+      add(`sensor.ss_${d}_temp`, "smart_sniffer", "ss-" + d, null, d === "sda" ? "34" : "36", { device_class: "temperature", unit_of_measurement: "°C" });
+      add(`binary_sensor.ss_${d}_health`, "smart_sniffer", "ss-" + d, "health", "off", { device_class: "problem" });
+    }
+  }
+  const hass = {
+    entities, states, language: LANG, locale: { language: LANG },
+    devices: {
+      [dev]: { name: opts.title },
+      "ss-sda": { name: "WD40EFAX sda", model: "WDC WD40EFAX-68JH4N1" },
+      "ss-sdb": { name: "WD40EFAX sdb", model: "WDC WD40EFAX-68JH4N1" },
+    },
+  };
+  return { hass, dev };
+}
+
+const U = (dev, slot) => ({ dev, slot: String(slot), symbol: "U" });
+const scenarios = [
+  scenario("gesund", { title: "MyCloudEX2Ultra", arrays: [
+    { name: "md1", role: "data", status: "ok", members: [U("sda2", 0), U("sdb2", 1)] },
+    { name: "md0", role: "system", status: "ok", members: [U("sda1", 0), U("sdb1", 1)] },
+  ] }),
+  scenario("aufbau", { title: "MyCloudEX2Ultra", problem: true, used: 88.4, arrays: [
+    { name: "md1", role: "data", status: "rebuilding", progress: 17.3, finish: iso(-20544000),
+      members: [U("sda2", 0), { dev: "sdb2", slot: "1", symbol: "R" }] },
+    { name: "md0", role: "system", status: "rebuild_delayed", members: [U("sda1", 0), { dev: "sdb1", slot: "1", symbol: "R" }] },
+  ], alarms: [
+    { key: "raid_rebuild:md1", severity: "warning", title: T("MyCloudEX2Ultra: RAID md1 Wiederaufbau läuft", "MyCloudEX2Ultra: RAID md1 rebuild running"),
+      message: T("Wiederaufbau von md1: 17.3 %, Restzeit ca. 5 h 42 min. Bis zum Ende ist das Array nicht ausfallsicher. NAS nicht ausschalten.", "Rebuild of md1: 17.3 %, about 5 h 42 min left. The array is not redundant until it finishes. Do not switch off the NAS.") },
+  ] }),
+  scenario("defekt", { title: "MyCloudEX2Ultra", problem: true, arrays: [
+    { name: "md1", role: "data", status: "degraded", members: [U("sda2", 0), { dev: "sdb2", slot: "none", symbol: "F" }] },
+  ], alarms: [
+    { key: "raid_failure:md1", severity: "critical", title: T("MyCloudEX2Ultra: RAID md1 beeinträchtigt (eine Platte fehlt oder ist ausgefallen)", "MyCloudEX2Ultra: RAID md1 degraded (a disk is missing or failed)"),
+      message: T("Das Array md1 (data) ist beeinträchtigt. Platten: [U_]. Daten sind jetzt nicht mehr doppelt vorhanden.", "Array md1 (data) is degraded. Disks: [U_]. The data is no longer stored twice.") },
+    { key: "member_fault:md1/sdb2", severity: "critical", title: T("MyCloudEX2Ultra: Platte sdb defekt", "MyCloudEX2Ultra: disk sdb faulty"), message: T("sdb2 in md1 meldet „faulty,write_error“. Platte prüfen und ersetzen.", "sdb2 in md1 reports \"faulty,write_error\". Check and replace the disk.") },
+  ] }),
+  scenario("weg", { title: "MyCloudEX2Ultra", unreachable: true, age: 30 * 60000, arrays: [], alarms: [
+    { key: "app_unreachable", severity: "critical", title: T("MyCloudEX2Ultra: NAS-App nicht erreichbar", "MyCloudEX2Ultra: NAS app unreachable"),
+      message: T("Seit 15 Minuten keine Daten von der NAS (app_not_found). RAID-Zustand ist unbekannt.", "No data from the NAS for 15 minutes (app_not_found). The RAID state is unknown.") },
+  ] }),
+];
+
+const grid = document.getElementById("grid");
+for (const s of scenarios) {
+  const el = document.createElement("nas-owl-card");
+  el.setConfig({ device_id: s.dev, show_system: true });
+  el.hass = s.hass;
+  grid.appendChild(el);
+}
+</script>
+</body>
+</html>

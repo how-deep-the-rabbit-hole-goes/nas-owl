@@ -1,0 +1,2 @@
+/dev/md1 /mnt/HD/HD_a2 ext4 rw 0 0
+/dev/md2 /mnt/HD/HD_c2 ext4 rw 0 0

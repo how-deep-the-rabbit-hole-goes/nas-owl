@@ -1,0 +1,6 @@
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+nas-app/dist/
+.DS_Store

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/security/policy
+    about: Please report security issues privately, not as a public issue.
+  - name: Questions and ideas
+    url: https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/discussions
+    about: Ask questions, share experiences with other My Cloud models and suggest ideas.

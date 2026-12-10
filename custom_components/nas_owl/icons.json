@@ -1,0 +1,108 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "default": "mdi:harddisk",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "reachable": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "off": "mdi:lan-disconnect"
+        }
+      },
+      "disk_health": {
+        "default": "mdi:harddisk",
+        "state": {
+          "on": "mdi:harddisk-remove"
+        }
+      },
+      "agent": {
+        "default": "mdi:robot"
+      }
+    },
+    "sensor": {
+      "array_status": {
+        "default": "mdi:server",
+        "state": {
+          "ok": "mdi:server",
+          "degraded": "mdi:server-remove",
+          "rebuilding": "mdi:server-plus",
+          "rebuild_delayed": "mdi:server-plus",
+          "checking": "mdi:server-security",
+          "repairing": "mdi:server-security",
+          "inactive": "mdi:server-off",
+          "failed": "mdi:server-off",
+          "missing": "mdi:server-off"
+        }
+      },
+      "array_degraded": {
+        "default": "mdi:harddisk-remove"
+      },
+      "array_progress": {
+        "default": "mdi:progress-wrench"
+      },
+      "array_finish": {
+        "default": "mdi:clock-end"
+      },
+      "array_sync_action": {
+        "default": "mdi:sync"
+      },
+      "array_speed": {
+        "default": "mdi:speedometer"
+      },
+      "array_mismatch": {
+        "default": "mdi:not-equal-variant"
+      },
+      "volume_used_pct": {
+        "default": "mdi:chart-donut"
+      },
+      "volume_used": {
+        "default": "mdi:database"
+      },
+      "volume_free": {
+        "default": "mdi:database-outline"
+      },
+      "volume_size": {
+        "default": "mdi:database"
+      },
+      "disk_last_active": {
+        "default": "mdi:harddisk"
+      },
+      "disk_reads": {
+        "default": "mdi:download"
+      },
+      "disk_writes": {
+        "default": "mdi:upload"
+      },
+      "disk_power_on_hours": {
+        "default": "mdi:timer-outline"
+      },
+      "disk_reallocated": {
+        "default": "mdi:harddisk-remove"
+      },
+      "disk_pending": {
+        "default": "mdi:harddisk-remove"
+      },
+      "disk_uncorrectable": {
+        "default": "mdi:harddisk-remove"
+      },
+      "last_update": {
+        "default": "mdi:update"
+      },
+      "alarms": {
+        "default": "mdi:bell-outline",
+        "range": {
+          "1": "mdi:bell-alert"
+        }
+      }
+    },
+    "update": {
+      "app": {
+        "default": "mdi:package-up"
+      }
+    }
+  }
+}

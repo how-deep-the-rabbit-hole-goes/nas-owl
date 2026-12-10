@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS Owl</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; color: #222; }
+  h3 { margin: 0 0 8px; }
+  table { border-collapse: collapse; margin: 8px 0 16px; }
+  td, th { border-bottom: 1px solid #ddd; padding: 4px 10px 4px 0; text-align: left; font-size: 14px; }
+  .ok { color: #1b7f3b; } .warn { color: #b26a00; } .bad { color: #b3261e; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+<h3>NAS Owl</h3>
+<p>Diese App liefert den Zustand der RAID-Verbünde, Volumes und Platten an Home Assistant:
+<br><code id="url">/nas_owl/status.json</code> (ohne Anmeldung, nur lesend).</p>
+<div id="out"><small>lade status.json …</small></div>
+<p><small>Inoffizielles Community-Projekt, nicht mit Western Digital verbunden. Protokoll: /tmp/nas_owl.d/log (RAM).
+Die App schreibt im Betrieb nur in den RAM.</small></p>
+<script>
+(function () {
+  var out = document.getElementById("out");
+  var url = "/nas_owl/status.json";
+  document.getElementById("url").textContent = location.protocol + "//" + location.host + url;
+  function esc(s) { return String(s == null ? "–" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }
+  function cls(st) { return st === "ok" ? "ok" : (/^(checking|repairing|resync|frozen)/.test(st) ? "warn" : "bad"); }
+  fetch(url, { cache: "no-store" }).then(function (r) {
+    if (!r.ok) { throw new Error("HTTP " + r.status); }
+    return r.json();
+  }).then(function (d) {
+    var h = "<table><tr><th>Array</th><th>Rolle</th><th>Level</th><th>Zustand</th><th>Platten</th><th>Fortschritt</th></tr>";
+    (d.arrays || []).forEach(function (a) {
+      h += "<tr><td>" + esc(a.name) + "</td><td>" + esc(a.role) + "</td><td>" + esc(a.level) + "</td><td class='" + cls(a.status) + "'>" +
+        esc(a.status) + "</td><td>[" + esc(a.mdstat_status) + "]</td><td>" + (a.progress_pct != null ? esc(a.progress_pct) + " %" : "") + "</td></tr>";
+    });
+    h += "</table><table><tr><th>Volume</th><th>belegt</th></tr>";
+    (d.volumes || []).forEach(function (v) {
+      var p = (v.used_kib != null && v.avail_kib != null && (v.used_kib + v.avail_kib) > 0) ? (100 * v.used_kib / (v.used_kib + v.avail_kib)).toFixed(1) + " %" : "–";
+      h += "<tr><td>" + esc(v.mount) + "</td><td>" + p + "</td></tr>";
+    });
+    h += "</table><small>Version " + esc(d.app && d.app.version) + ", geschrieben alle " + esc(d.interval_s) + " s</small>";
+    out.innerHTML = h;
+  }).catch(function (e) {
+    out.innerHTML = "<span class='bad'>status.json nicht lesbar (" + esc(e.message) + "). Ist die App eingeschaltet?</span>";
+  });
+})();
+</script>
+</body>
+</html>

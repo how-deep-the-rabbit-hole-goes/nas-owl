@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" role="img" aria-label="NAS Owl">
+  <path d="M11 5 L38 21 L14 37 Z" fill="#1E3A5F"/>
+  <path d="M89 5 L62 21 L86 37 Z" fill="#1E3A5F"/>
+  <rect x="12" y="16" width="76" height="80" rx="16" fill="#1E3A5F"/>
+  <circle cx="34" cy="44" r="18.5" fill="#2B5283"/>
+  <circle cx="66" cy="44" r="18.5" fill="#2B5283"/>
+  <circle cx="34" cy="44" r="14" fill="#E3EEF8"/>
+  <circle cx="66" cy="44" r="14" fill="#E3EEF8"/>
+  <circle cx="34" cy="44" r="10.2" fill="none" stroke="#C3D4E6" stroke-width="1.3"/>
+  <circle cx="66" cy="44" r="10.2" fill="none" stroke="#C3D4E6" stroke-width="1.3"/>
+  <circle cx="34" cy="44" r="6.5" fill="#1E3A5F"/>
+  <circle cx="66" cy="44" r="6.5" fill="#1E3A5F"/>
+  <circle cx="36.5" cy="41.5" r="2.4" fill="#2EA043"/>
+  <circle cx="68.5" cy="41.5" r="2.4" fill="#2EA043"/>
+  <path d="M45 56 L55 56 L50 65 Z" fill="#F2A33A"/>
+  <rect x="30" y="75" width="40" height="3.6" rx="1.8" fill="#5B7FA8"/>
+  <rect x="30" y="84" width="40" height="3.6" rx="1.8" fill="#5B7FA8"/>
+</svg>

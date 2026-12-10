@@ -1,0 +1,19 @@
+Package:            nas_owl
+Version:            1.0.3
+Packager:           NAS Owl
+Email:
+Homepage:
+Description:        Inoffiziell: RAID-, Volume- und Plattenzustand fuer Home Assistant (NAS Owl)
+Icon:               nas_owl.png
+AddonShowName:      NAS Owl
+AddonIndexPage:     index.html
+AddonUsedPort:
+InstDepend:
+InstConflict:
+StartDepend:
+StartConflict:
+CenterType:         1
+UserControl:        1
+MinFWVer:           5.27.100
+MaxFWVer:
+IndividualFlag:     0

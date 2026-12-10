@@ -1,0 +1,8 @@
+Personalities : [raid0] [raid1] 
+md2 : active raid0 sdd2[1] sdc2[0]
+      7805644288 blocks super 1.0 256k chunks
+      
+md1 : active raid1 sdb2[1] sda2[0]
+      3902822264 blocks super 1.0 [2/2] [UU]
+      
+unused devices: <none>

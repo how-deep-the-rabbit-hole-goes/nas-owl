@@ -1,0 +1,8 @@
+Personalities : [raid1] 
+md1 : active raid1 sda2[0] sdb2[1]"x sd"c2[2]
+      3902822264 blocks super 1.0 [2/2] [UU]
+
+md9" : active raid1 sda9[0]
+      100 blocks super 1.2 [1/1] [U]
+
+unused devices: <none>

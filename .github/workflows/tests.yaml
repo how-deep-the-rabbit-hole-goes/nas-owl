@@ -1,0 +1,65 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+      - name: shellcheck (NAS app)
+        run: shellcheck -s sh -S warning -e SC1091,SC2034,SC2154,SC3067 nas-app/nas_owl/*.sh
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install "pytest-homeassistant==2026.11.0"
+      - run: python -m pytest -q tests
+
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test card/test/card.test.mjs
+
+  nas-app-busybox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get BusyBox 1.30.1 (Debian bullseye)
+        run: |
+          mkdir -p .cache/deb
+          docker run --rm -v "$PWD/.cache/deb":/deb debian:bullseye bash -c \
+            "printf 'deb http://archive.debian.org/debian bullseye main\n' > /etc/apt/sources.list && apt-get update && cd /deb && apt-get download busybox && mv busybox_*.deb busybox_1.30.1-6+deb11u1_amd64.deb"
+      - run: sh nas-app/tests/run_busybox.sh

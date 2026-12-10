@@ -1,0 +1,2 @@
+/dev/md1 /mnt/HD/HD_a2 ext4 rw,noatime,nodiratime,nobarrier,quota,usrquota,data=ordered 0 0
+tmpfs /tmp tmpfs rw,nosuid,nodev,noexec 0 0

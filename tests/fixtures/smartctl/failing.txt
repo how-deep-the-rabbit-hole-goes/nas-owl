@@ -1,0 +1,14 @@
+smartctl 7.2 2020-12-30 r5155 [armv7l-linux-4.14.22-armada-18.09.3] (local build)
+=== START OF INFORMATION SECTION ===
+Model Family:     Western Digital Red
+Device Model:     WDC WD40EFRX-68N32N0
+Serial Number:    WD-WCC7K0000001
+=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: FAILED!
+Drive failure expected in less than 24 hours. SAVE ALL DATA.
+ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  5 Reallocated_Sector_Ct   0x0033   100   100   140    Pre-fail  Always   FAILING_NOW 2048
+  9 Power_On_Hours          0x0032   001   001   000    Old_age   Always       -       24042h+51m+37.880s
+194 Temperature_Celsius     0x0022   120   100   000    Old_age   Always       -       52
+197 Current_Pending_Sector  0x0032   200   200   000    Old_age   Always       -       8
+198 Offline_Uncorrectable   0x0030   100   253   000    Old_age   Offline      -       3

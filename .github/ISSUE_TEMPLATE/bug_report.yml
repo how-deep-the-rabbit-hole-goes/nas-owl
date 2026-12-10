@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the troubleshooting part of the [installation guide](https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/blob/main/docs/INSTALLATION.en.md) first.
+        Do not post passwords, tokens, full serial numbers or public IP addresses.
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: "2026.11.3"
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: NAS Owl integration version
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: NAS app version
+      description: Shown by the "NAS app" update entity or at the start of status.json.
+  - type: input
+    id: nas
+    attributes:
+      label: NAS model and firmware
+      placeholder: My Cloud EX2 Ultra, 5.33.103
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics and logs
+      description: >-
+        Settings → Devices & services → NAS Owl → ⋮ → Download diagnostics, and attach the file.
+        Log lines: Settings → System → Logs, filter "nas_owl". On the NAS: `cat /tmp/nas_owl.d/log`.

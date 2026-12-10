@@ -1,0 +1,31 @@
+{
+  "domain": "nas_owl",
+  "name": "NAS Owl",
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "lovelace"
+  ],
+  "categories": [
+    "computers_network.nas_servers"
+  ],
+  "codeowners": [
+    "@neocracker-one"
+  ],
+  "config_flow": true,
+  "dhcp": [
+    {
+      "hostname": "mycloud[!-]*",
+      "macaddress": "0000C0*"
+    }
+  ],
+  "documentation": "https://github.com/how-deep-the-rabbit-hole-goes/nas-owl",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/issues",
+  "requirements": [],
+  "version": "2.0.0",
+  "zeroconf": [
+    "_nas-owl._tcp.local."
+  ]
+}

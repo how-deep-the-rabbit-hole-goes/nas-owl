@@ -1,0 +1,12 @@
+Personalities : [linear] [raid0] [raid1] [raid10] [raid6] [raid5] [raid4] 
+md1 : active raid1 sdb2[2] sda2[0]
+      3902822264 blocks super 1.0 [2/1] [U_]
+      [===>.................]  recovery = 17.3% (675188736/3902822264) finish=342.4min speed=157120K/sec
+      bitmap: 3/8 pages [12KB], 262144KB chunk
+
+md0 : active raid1 sdb1[2] sda1[0]
+      2094080 blocks super 1.2 [2/1] [U_]
+      	resync=DELAYED
+      bitmap: 1/1 pages [4KB], 65536KB chunk
+
+unused devices: <none>

@@ -1,0 +1,280 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "NAS Owl",
+        "description": "Adresse der WD My Cloud (OS 5) mit installierter App NAS Owl. Home Assistant liest `{path}` ohne Anmeldung und nur lesend.",
+        "data": {
+          "host": "Host oder IP-Adresse",
+          "port": "Port",
+          "https": "HTTPS verwenden"
+        },
+        "data_description": {
+          "host": "Zum Beispiel 192.168.1.20. Die NAS kündigt sich per mDNS an, sobald die App läuft.",
+          "port": "Port des Webservers der NAS, normalerweise 80.",
+          "https": "Verschlüsselte Verbindung. WDs Webserver antwortet auf Port 8543 mit einem Let's-Encrypt-Zertifikat; Port 80 wird dabei automatisch durch 8543 ersetzt."
+        }
+      },
+      "app_missing": {
+        "title": "App NAS Owl nicht gefunden",
+        "description": "Die NAS unter {host} antwortet, aber `{path}` fehlt. Bitte die App auf der NAS installieren (Home Assistant installiert dort nichts):\n\n1. Die `.bin`-Datei für dein Modell von {release_url} laden und die SHA-256-Prüfsumme vergleichen.\n2. WD-Dashboard → **Apps** → **Install an App manually** → Datei wählen.\n3. Prüfen, ob die App eingeschaltet ist, eine Minute warten, dann erneut prüfen.\n\nMy-Cloud-Home-Geräte laufen mit einem anderen System ohne Apps und werden nicht unterstützt.",
+        "menu_options": {
+          "retry": "Erneut prüfen",
+          "user": "Andere Adresse eingeben"
+        }
+      },
+      "discovery_confirm": {
+        "title": "NAS Owl gefunden",
+        "description": "{model} (App NAS Owl {version}) unter {host} einrichten?"
+      },
+      "disks": {
+        "title": "Plattenwerte",
+        "description": "SMART Sniffer ist in Home Assistant eingerichtet. Woher sollen die Plattenwerte (Temperatur, SMART) kommen?",
+        "data": {
+          "disk_source": "Quelle der Plattenwerte"
+        },
+        "data_description": {
+          "disk_source": "SMART Sniffer: Die Karte zeigt die Werte der SMART-Sniffer-Geräte, die NAS-App fragt die Platten nicht selbst ab. App: Die NAS-App liest Grundwerte per smartctl, nur wenn eine Platte ohnehin wach ist."
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse ändern",
+        "description": "Neue Adresse derselben NAS. Die Geräte-ID der App muss gleich bleiben.",
+        "data": {
+          "host": "Host oder IP-Adresse",
+          "port": "Port",
+          "https": "HTTPS verwenden"
+        },
+        "data_description": {
+          "https": "Verschlüsselte Verbindung. WDs Webserver antwortet auf Port 8543 mit einem Let's-Encrypt-Zertifikat; Port 80 wird dabei automatisch durch 8543 ersetzt."
+        }
+      },
+      "tls": {
+        "title": "HTTPS-Zertifikat",
+        "description": "Zertifikat von {host}:{port}:\n\n- Name: {name}\n- Ausgestellt von: {issuer}\n- Gültig bis: {valid_until}\n- SHA-256: `{fingerprint}`\n\nWähle, wie Home Assistant das Zertifikat bei jedem Abruf prüft.",
+        "data": {
+          "tls_mode": "Zertifikatsprüfung",
+          "tls_ca": "Eigenes CA-Zertifikat (PEM)"
+        },
+        "data_description": {
+          "tls_mode": "Öffentliche CA: Das Zertifikat muss gültig und auf den oben gezeigten Namen ausgestellt sein (WD erneuert es selbst). Fingerabdruck: Nur genau dieses Zertifikat gilt; nach einem Zertifikatswechsel „Neu konfigurieren“ wählen. Eigene CA: die CA einfügen, die das Zertifikat der NAS signiert hat.",
+          "tls_ca": "Nur für „Eigene CA“: das CA-Zertifikat im PEM-Format (-----BEGIN CERTIFICATE-----)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Keine Verbindung zur NAS.",
+      "invalid_host": "Nur Hostname oder IP-Adresse eingeben, ohne http://, Pfad, Port oder Benutzer.",
+      "app_not_found": "Die NAS antwortet, aber die App NAS Owl liefert keine Daten (nicht installiert oder ausgeschaltet).",
+      "invalid_response": "Die Antwort ist keine Statusdatei von NAS Owl.",
+      "unsupported_schema": "Die NAS-App ist neuer als diese Integration. Bitte die Integration aktualisieren.",
+      "no_id": "Die NAS-App hat noch keine Geräte-ID (Datenvolume nicht beschreibbar?). Protokoll der App auf der NAS prüfen.",
+      "certificate": "Die Zertifikatsprüfung ist fehlgeschlagen.",
+      "invalid_ca": "Das ist kein lesbares PEM-Zertifikat.",
+      "ca_mismatch": "Das Zertifikat der NAS ist nicht von dieser CA signiert."
+    },
+    "abort": {
+      "already_configured": "Diese NAS ist schon eingerichtet. Die Adresse wurde aktualisiert.",
+      "already_in_progress": "Diese NAS wird schon eingerichtet. Schließe die andere Einrichtung zuerst ab oder brich sie ab (zum Beispiel die gefundene NAS unter Einstellungen → Geräte & Dienste).",
+      "cannot_connect": "Keine Verbindung zur App NAS Owl.",
+      "no_id": "Die NAS-App hat noch keine Geräte-ID.",
+      "not_ipv4": "Nur IPv4-Adressen werden unterstützt.",
+      "not_nas_owl": "Auf diesem WD-Gerät läuft die App NAS Owl nicht.",
+      "reconfigure_successful": "Adresse geändert.",
+      "unsupported_schema": "Die NAS-App ist neuer als diese Integration.",
+      "wrong_device": "Das ist eine andere NAS (andere Geräte-ID)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen NAS Owl",
+        "description": "Alarme gehen immer als Event `nas_owl_alarm` raus. Hier legst du Benachrichtigungen und Schwellen fest.",
+        "data": {
+          "disk_source": "Quelle der Plattenwerte",
+          "notify_persistent": "Alarme als Home-Assistant-Benachrichtigung zeigen",
+          "notify_min_severity": "Benachrichtigen ab Stufe",
+          "notify_targets": "Zusätzlich senden an (Notify-Dienste oder Skripte)",
+          "volume_full_pct": "Volume voll ab",
+          "disk_temp_max": "Platte zu warm ab",
+          "unreachable_minutes": "NAS-App nicht erreichbar nach"
+        },
+        "data_description": {
+          "notify_targets": "Durch Komma getrennt, zum Beispiel notify.mobile_app_mein_iphone, script.benachrichtigung. Skripte bekommen title, message, severity, alarm, state und nas.",
+          "notify_min_severity": "Info meldet auch Neustarts der NAS; Warnung zusätzlich Wiederaufbau, volle Volumes und Plattenwarnungen; Kritisch nur Ausfälle."
+        }
+      }
+    },
+    "error": {
+      "invalid_target": "Unbekanntes Ziel: {invalid}"
+    }
+  },
+  "selector": {
+    "disk_source": {
+      "options": {
+        "smart_sniffer": "SMART Sniffer (empfohlen, wenn vorhanden)",
+        "app": "Grundwerte der App NAS Owl"
+      }
+    },
+    "notify_min_severity": {
+      "options": {
+        "info": "Info",
+        "warning": "Warnung",
+        "critical": "Kritisch"
+      }
+    },
+    "tls_mode": {
+      "options": {
+        "public": "Öffentliche CA und Zertifikatsname (empfohlen)",
+        "fingerprint": "Dieses Zertifikat festhalten (SHA-256-Fingerabdruck)",
+        "ca": "Eigene CA"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "problem": {
+        "name": "RAID-Problem"
+      },
+      "reachable": {
+        "name": "NAS-App erreichbar"
+      },
+      "disk_health": {
+        "name": "{disk} SMART"
+      },
+      "agent": {
+        "name": "SMART-Sniffer-Agent"
+      }
+    },
+    "sensor": {
+      "array_status": {
+        "name": "RAID {array}",
+        "state": {
+          "ok": "In Ordnung",
+          "degraded": "Beeinträchtigt",
+          "rebuilding": "Wiederaufbau",
+          "rebuild_delayed": "Wiederaufbau wartet",
+          "resyncing": "Abgleich",
+          "resync_delayed": "Abgleich wartet",
+          "resync_pending": "Abgleich ausstehend",
+          "checking": "Prüfung",
+          "repairing": "Reparatur",
+          "reshaping": "Umbau",
+          "frozen": "Angehalten",
+          "inactive": "Inaktiv",
+          "failed": "Ausgefallen",
+          "missing": "Fehlt",
+          "unknown": "Unbekannt"
+        }
+      },
+      "array_degraded": {
+        "name": "RAID {array} fehlende Platten"
+      },
+      "array_progress": {
+        "name": "RAID {array} Fortschritt"
+      },
+      "array_finish": {
+        "name": "RAID {array} fertig um"
+      },
+      "array_sync_action": {
+        "name": "RAID {array} Sync-Aktion",
+        "state": {
+          "idle": "Leerlauf",
+          "resync": "Abgleich",
+          "recover": "Wiederaufbau",
+          "check": "Prüfung",
+          "repair": "Reparatur",
+          "reshape": "Umbau",
+          "frozen": "Angehalten"
+        }
+      },
+      "array_speed": {
+        "name": "RAID {array} Tempo"
+      },
+      "array_mismatch": {
+        "name": "RAID {array} Abweichungen"
+      },
+      "volume_used_pct": {
+        "name": "{volume} belegt"
+      },
+      "volume_used": {
+        "name": "{volume} belegter Platz"
+      },
+      "volume_free": {
+        "name": "{volume} freier Platz"
+      },
+      "volume_size": {
+        "name": "{volume} Größe"
+      },
+      "disk_last_active": {
+        "name": "{disk} zuletzt aktiv"
+      },
+      "disk_reads": {
+        "name": "{disk} Lesevorgänge"
+      },
+      "disk_writes": {
+        "name": "{disk} Schreibvorgänge"
+      },
+      "disk_temperature": {
+        "name": "{disk} Temperatur"
+      },
+      "disk_power_on_hours": {
+        "name": "{disk} Betriebsstunden"
+      },
+      "disk_reallocated": {
+        "name": "{disk} umgelagerte Sektoren"
+      },
+      "disk_pending": {
+        "name": "{disk} schwebende Sektoren"
+      },
+      "disk_uncorrectable": {
+        "name": "{disk} nicht korrigierbare Fehler"
+      },
+      "last_update": {
+        "name": "Letzte Aktualisierung"
+      },
+      "alarms": {
+        "name": "Aktive Alarme"
+      }
+    },
+    "update": {
+      "app": {
+        "name": "NAS-App"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Keine Verbindung zur NAS unter {host}."
+    },
+    "app_not_found": {
+      "message": "Die App NAS Owl auf {host} liefert keine Daten (nicht installiert oder ausgeschaltet)."
+    },
+    "invalid_response": {
+      "message": "Die Antwort von {host} ist keine Statusdatei von NAS Owl."
+    },
+    "unsupported_schema": {
+      "message": "Die NAS-App liefert Schema {schema}, das diese Integration nicht kennt."
+    },
+    "stale": {
+      "message": "Die NAS-App hat seit {minutes} Minuten keine neuen Daten geschrieben."
+    },
+    "wrong_device": {
+      "message": "Unter {host} antwortet eine andere NAS (andere Geräte-ID)."
+    },
+    "certificate": {
+      "message": "Das HTTPS-Zertifikat von {host} hat die Prüfung nicht bestanden."
+    }
+  },
+  "issues": {
+    "unsupported_schema": {
+      "title": "NAS Owl: NAS-App ist neuer als die Integration",
+      "description": "Die NAS-App liefert Status-Schema {schema}, diese Integration kann Schema {supported}. Bitte die Integration NAS Owl aktualisieren ({url})."
+    },
+    "certificate": {
+      "title": "NAS Owl: HTTPS-Zertifikat nicht bestanden",
+      "description": "Home Assistant konnte das HTTPS-Zertifikat der NAS unter {host} nicht prüfen und liest keine Daten mehr. Hat die NAS ein neues Zertifikat, unter Einstellungen → Geräte & Dienste → NAS Owl → ⋮ → Neu konfigurieren das Zertifikat erneut prüfen."
+    }
+  }
+}

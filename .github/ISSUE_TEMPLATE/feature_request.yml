@@ -1,0 +1,15 @@
+name: Feature request or model report
+description: Suggest an improvement, or report how NAS Owl works on another My Cloud OS 5 model.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, or which model did you try?
+      description: For a model report, add the model, firmware, RAID level and whether the app, mDNS and the disk values work.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help?
