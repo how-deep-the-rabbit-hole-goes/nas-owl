@@ -24,7 +24,7 @@
 
 <p align="center"><a href="README.md">English</a> · Deutsch</p>
 
-**Version:** Integration 2.0.0, NAS-App 1.0.3
+**Version:** Integration 2.0.1, NAS-App 1.0.4
 
 > Inoffizielles Community-Projekt, nicht mit Western Digital verbunden und nicht von WD unterstützt.
 > WD, Western Digital und My Cloud sind Marken der Western Digital Corporation oder ihrer Tochterfirmen.
@@ -75,6 +75,8 @@ die Sicht des Kernels auf das RAID und stellt sie als Datei im lokalen Netz bere
 - **Einrichtung:** Erkennung per mDNS oder DHCP, Einrichtung per Adresse, optional HTTPS mit Zertifikatsprüfung,
   Neukonfiguration, Diagnose, Update-Entität für die NAS-App und ein Reparaturhinweis, wenn die NAS-App neuer ist als die
   Integration.
+- **NAS-App-Seite** im WD-Dashboard: Zustand auf einen Blick, dazu Einstellungen hinter der Dashboard-Anmeldung
+  (Schreibintervall, SMART-Abstand, mDNS-Ankündigung).
 - **Sprachen:** Deutsch und Englisch.
 
 ## So funktioniert es
@@ -92,7 +94,7 @@ NAS (My Cloud OS 5)                                  Home Assistant
 ```
 
 Die NAS-App ist eine kleine POSIX-Shell-App für WDs BusyBox. Sie liest nur Kernel-Speicher (`/proc`, `/sys`), schreibt im
-Betrieb nur in den RAM und liefert `status.json` über WDs eigenen Webserver aus. Die Integration liest diese Datei einmal pro
+Betrieb nur in den RAM (außer beim Speichern ihrer Einstellungen) und liefert `status.json` über WDs eigenen Webserver aus. Die Integration liest diese Datei einmal pro
 Minute. Das Datenformat steht in [docs/status-json.md](docs/status-json.md).
 
 ## Voraussetzungen
@@ -107,7 +109,7 @@ Minute. Das Datenformat steht in [docs/status-json.md](docs/status-json.md).
 
 1. **NAS-App:** `MyCloudEX2Ultra_nas_owl_<version>.bin` und die zugehörige `.sha256` aus dem
    [neuesten Release](https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/releases/latest) laden und die Prüfsumme vergleichen. Dann
-   WD-Dashboard → Apps → **Install an App manually**. Prüfen: `http://<NAS-IP>/nas_owl/status.json` zeigt eine JSON-Datei.
+   WD-Dashboard → Apps → **App manuell installieren**. Prüfen: `http://<NAS-IP>/nas_owl/status.json` zeigt eine JSON-Datei.
 2. **Integration:** Einstellungen → Marketplace (HACS) → „Add from link“ → `https://github.com/how-deep-the-rabbit-hole-goes/nas-owl` →
    installieren, danach Home Assistant neu starten. Ohne HACS den Ordner `custom_components/nas_owl` nach
    `/config/custom_components/` kopieren und neu starten.
@@ -193,7 +195,7 @@ Wann welcher Alarm auslöst und wie er endet, steht in der [Installationsanleitu
 
 **Weckt NAS Owl schlafende Platten?**
 Nein. Die NAS-App liest nur Kernel-Speicher (`/proc`, `/sys`) und schreibt nur in den RAM. Plattenwerte werden nur aufgefrischt,
-solange eine Platte ohnehin wach ist.
+solange eine Platte ohnehin wach ist. Nur das Speichern der Einstellungen auf der NAS-App-Seite schreibt einmal auf die Platten.
 
 **Warum eine App auf der NAS statt SSH oder WDs API?**
 My Cloud OS 5 hat keine dokumentierte lokale Schnittstelle für den RAID-Zustand, und SSH hieße, ein Root-Passwort in Home
@@ -226,8 +228,8 @@ willkommen.
   Seriennummern (nur einen Hash und die letzten 4 Zeichen), keine IP-Adressen und keine Benutzernamen.
 - HTTPS nutzt WDs Webserver auf Port 8543, gesehen auf einer EX2 Ultra mit Firmware 5.33.103. Andere Modelle und Einstellungen
   sind ungetestet.
-- Die NAS-App schreibt ihre Datei alle 5 Minuten (bei einem Wiederaufbau jede Minute); ein Alarm kann also bis zu etwa
-  5 Minuten brauchen.
+- Die NAS-App schreibt ihre Datei standardmäßig alle 5 Minuten (auf der NAS-App-Seite 1 bis 15 Minuten, bei einem
+  Wiederaufbau jede Minute); ein Alarm kann also bis zu etwa so lange brauchen.
 - Plattenwerte werden nur aufgefrischt, solange eine Platte wach ist. Ohne SMART Sniffer liest die App nur SMART-Grundwerte.
 - Die Entitäten hängen an den Kernel-Namen der Platten (`sda`, `sdb`).
 - WD hat Updates für My Cloud OS 5 nur bis Ende 2026 zugesagt; spätere Firmware-Änderungen könnten die App betreffen.

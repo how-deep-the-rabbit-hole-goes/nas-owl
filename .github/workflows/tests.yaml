@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
-      - run: node --test card/test/card.test.mjs
+      - run: node --test card/test/card.test.mjs nas-app/tests/page.test.mjs
 
   nas-app-busybox:
     runs-on: ubuntu-latest

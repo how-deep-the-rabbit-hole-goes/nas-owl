@@ -84,7 +84,12 @@ stop_requested && exit 0
 # 5) Geraete-ID, Sammler, mDNS, Agent
 ensure_id
 collector_start
-avahi_publish
+if [ "$MDNS" = 1 ]; then
+    avahi_publish
+else
+    avahi_withdraw                      # Einstellung der NAS-Seite: nicht im Netz ankuendigen
+    log "mDNS aus (Einstellung)"
+fi
 if [ -f "$AGENT_ON" ] && agent_start; then
     collector_refresh                   # der erste status.json entstand vor dem Agentstart ("running":false)
 fi

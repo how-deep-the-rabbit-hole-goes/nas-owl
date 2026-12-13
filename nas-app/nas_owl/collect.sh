@@ -7,6 +7,8 @@
 #                        waehrend Wiederaufbau, Abgleich oder Pruefung jede Minute; endet bei TERM oder Stopp-Marke
 #   collect.sh --once    einmal schreiben (zum Pruefen)
 #   collect.sh --print   JSON nur ausgeben, nichts schreiben
+#   collect.sh --settings  neue Einstellungen von stdin (von settings.php): pruefen, speichern, sofort anwenden
+#                        (Intervall und SMART-Abstand gelten ab dem naechsten Lauf, den USR1 sofort ausloest)
 #
 # Liest nur Kernel-RAM (/proc/mdstat, /proc/mounts, /proc/swaps, /sys/block) und die Belegungszaehler der
 # Volumes (df = statfs, liest nur Zaehler im Speicher). Kein mdadm (liest Superbloecke von den Platten), kein awk.
@@ -19,6 +21,7 @@ APPDIR=$(cd "$(dirname "$0")" && pwd) || exit 1
 . "$APPDIR/common.sh"
 cd / 2>/dev/null                        # Arbeitsordner nicht auf dem Datenvolume (sonst blockiert er das Aushaengen)
 APP_VERSION=$(app_version)
+settings_load
 
 # ---------- kleine Helfer: Werte lesen und sicher als JSON ausgeben ----------
 
@@ -670,11 +673,14 @@ collect() {
     [ -n "$(agent_pids)" ] && _ar=true
     _aa=false
     [ -f "$AGENT_ON" ] && _aa=true
+    _md=false
+    [ "$MDNS" = 1 ] && _md=true
     jstr "$APP_VERSION"; _out="{\"schema\":1,\"app\":{\"name\":\"$APP\",\"version\":$_j}"
     jstr "$_id";    _out="$_out,\"id\":$_j"
     jstr "$_model"; _out="$_out,\"model\":$_j"
     jnum "$_now";   _out="$_out,\"generated_at\":$_j,\"uptime_s\":$_up,\"interval_s\":$_iv"
     _out="$_out,\"smart_source\":\"$_ss\",\"agent\":{\"autostart\":$_aa,\"running\":$_ar}"
+    _out="$_out,\"settings\":{\"interval_s\":$INTERVAL_IDLE,\"smart_min_age_s\":$SMART_MIN_AGE,\"mdns\":$_md}"
     _out="$_out,\"arrays\":[$_arr],\"volumes\":[$_vj],\"disks\":[$_dj]}"
     return 0
 }
@@ -695,15 +701,18 @@ write_status() {
 case $1 in
     --once)  write_status; exit $? ;;
     --print) collect && printf '%s\n' "$_out"; exit $? ;;
+    --settings) settings_save; exit $? ;;
     --loop)  ;;
-    *) echo "Aufruf: collect.sh --loop | --once | --print" >&2; exit 2 ;;
+    *) echo "Aufruf: collect.sh --loop | --once | --print | --settings" >&2; exit 2 ;;
 esac
 
 _sp=
 trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null; exit 0' TERM INT
+trap '[ -n "$_sp" ] && kill "$_sp" 2>/dev/null' USR1    # neue Einstellungen: Warten abbrechen, sofort neu schreiben
 _ok=1
 while :; do
     [ -f "$STOPFLAG" ] && exit 0        # gewuenschter Zustand AUS: Sammler endet von selbst
+    settings_load                       # RAM-Kopie, liest nichts vom Volume
     if write_status; then
         [ -n "$_ok" ] || log "status.json wieder geschrieben"
         _ok=1

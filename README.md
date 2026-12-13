@@ -24,7 +24,7 @@
 
 <p align="center">English · <a href="README.de.md">Deutsch</a></p>
 
-**Version:** integration 2.0.0, NAS app 1.0.3
+**Version:** integration 2.0.1, NAS app 1.0.4
 
 > Unofficial community project. Not affiliated with, endorsed or supported by Western Digital.
 > WD, Western Digital and My Cloud are trademarks of Western Digital Corporation or its affiliates.
@@ -73,6 +73,8 @@ kernel's own view of the RAID and publishes it as a file in the local network. H
   glance.
 - **Setup:** discovery via mDNS or DHCP, manual setup by address, optional HTTPS with a certificate check, reconfiguration,
   diagnostics, update entity for the NAS app and a repair issue when the NAS app is newer than the integration.
+- **NAS app page** in the WD dashboard: status at a glance, plus settings behind the dashboard login (write interval,
+  SMART interval, mDNS announcement).
 - **Languages:** English and German.
 
 ## How it works
@@ -90,7 +92,7 @@ NAS (My Cloud OS 5)                                  Home Assistant
 ```
 
 The NAS app is a small POSIX shell app for WD's BusyBox. It only reads kernel memory (`/proc`, `/sys`), writes only to RAM
-while running and serves `status.json` through WD's own web server. The integration reads that file once a minute.
+while running (except when you save its settings) and serves `status.json` through WD's own web server. The integration reads that file once a minute.
 The data format is documented in [docs/status-json.md](docs/status-json.md).
 
 ## Requirements
@@ -189,7 +191,7 @@ When each alarm fires and how it is resolved is described in the [installation g
 
 **Does NAS Owl wake up sleeping disks?**
 No. The NAS app reads only kernel memory (`/proc`, `/sys`) and writes only to RAM. Disk values are refreshed only while a disk
-is awake anyway.
+is awake anyway. Only saving the settings on the NAS app page writes to the disks, once.
 
 **Why an app on the NAS instead of SSH or WD's API?**
 My Cloud OS 5 has no documented local API for the RAID state, and SSH would mean storing a root password in Home Assistant.
@@ -218,7 +220,8 @@ and none is tested yet. My Cloud Home and OS 3 devices are not supported. Report
   (only a hash and the last 4 characters), no IP addresses and no user names.
 - HTTPS uses WD's web server on port 8543, seen on an EX2 Ultra with firmware 5.33.103. Other models and settings are
   untested.
-- The NAS app writes its file every 5 minutes (every minute during a rebuild), so an alarm can take up to about 5 minutes.
+- The NAS app writes its file every 5 minutes by default (1 to 15 minutes on the NAS app page, every minute during a
+  rebuild), so an alarm can take up to about that long.
 - Disk values are only refreshed while a disk is awake. Without SMART Sniffer the app reads only basic SMART values.
 - Entities are tied to the kernel disk names (`sda`, `sdb`).
 - WD has committed to My Cloud OS 5 updates only until the end of 2026; later firmware changes could affect the app.

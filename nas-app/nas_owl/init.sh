@@ -9,6 +9,8 @@ APPDIR=$(cd "$(dirname "$0")" && pwd) || exit 1
 
 log "aufgerufen ($*)"
 for d in $WEB_DIRS; do
-    mkdir -p "$d" && ln -sf "$APPDIR"/web/* "$d"/
+    mkdir -p "$d" && ln -sf "$APPDIR/web/index.html" "$APPDIR/web/nas_owl.png" "$d"/
 done
+# Einstellungen speichern geht nur hinter der Dashboard-Anmeldung, nie unter dem offenen /nas_owl
+[ -d "$APPS_DIR" ] && ln -sf "$APPDIR/web/settings.php" "$APPS_DIR"/
 exit 0

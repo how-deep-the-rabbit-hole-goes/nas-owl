@@ -13,7 +13,7 @@ NAME: Final = "NAS Owl"
 MANUFACTURER_HINT: Final = "Western Digital"
 
 # NAS-App, die diese Version der Integration erwartet (Update-Entitaet)
-NAS_APP_VERSION: Final = "1.0.3"
+NAS_APP_VERSION: Final = "1.0.4"
 NAS_APP_NAME: Final = "nas_owl"
 PROJECT_URL: Final = "https://github.com/how-deep-the-rabbit-hole-goes/nas-owl"
 RELEASE_URL: Final = f"{PROJECT_URL}/releases"

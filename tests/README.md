@@ -7,7 +7,7 @@ All checks run in throwaway containers and write nothing outside the project fol
 |---|---|---|
 | NAS app under BusyBox 1.30.1 without awk: collector against 14 fixtures, SMART logic, start/stop, lock, agent, mDNS, RAM only | `sh nas-app/tests/run_busybox.sh` | image `debian:bullseye`, BusyBox package (see below) |
 | Python tests, with and without Home Assistant: parser with the md fixtures, HTTP and TLS, alarm rules, static checks, config flow, coordinator, entities, alarms, card resource | see below | `pytest-homeassistant==2026.11.0` (download) |
-| Card helper functions | `docker run --rm --network none -v "$PWD":/src:ro -w /src node:22-alpine node --test card/test/card.test.mjs` | image `node:22-alpine` |
+| Card helper functions, script of the NAS app page | `docker run --rm --network none -v "$PWD":/src:ro -w /src node:22-alpine node --test card/test/card.test.mjs nas-app/tests/page.test.mjs` | image `node:22-alpine` |
 | shellcheck (NAS app) | `docker run --rm --network none -v "$PWD/nas-app":/mnt:ro koalaman/shellcheck-alpine:stable sh -c 'shellcheck -s sh -S warning -e SC1091,SC2034,SC2154,SC3067 /mnt/nas_owl/*.sh'` | image `koalaman/shellcheck-alpine` |
 | ruff (lint, same version as CI) | `docker run --rm -e RUFF_CACHE_DIR=/tmp/rc -v "$PWD":/src:ro -w /src python:3.14-alpine sh -c 'pip install ruff==0.17.6 && ruff check .'` | download from PyPI (about 12 MB) |
 | hassfest (Home Assistant's own integration check) | `docker run --rm --platform linux/amd64 --network none -v "$PWD":/github/workspace:ro ghcr.io/home-assistant/hassfest:latest` | image `ghcr.io/home-assistant/hassfest` (amd64 only, about 150 MB) |

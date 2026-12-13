@@ -208,6 +208,24 @@ check "sdb: serial_hash null, serial_tail 4321" has "$JOUT/s.9100.json" '"name":
 check "Merkdatei im RAM: '- 4567'" has "$R/tmp/nas_owl.d/serial.sda" "- 4567"
 rm -f /usr/local/sbin/sha256sum
 mv /usr/local/sbin/sha256sum.weg /usr/local/sbin/sha256sum 2>/dev/null
+echo "S3 Einstellung smart_min_age_s (RAM-Kopie): 600 s statt 30 min, ungueltiger Wert = Voreinstellung"
+: > "$R/tmp/nas_owl.d/smart.on"
+printf 'interval_s=300\nsmart_min_age_s=600\nmdns=1\n' > "$R/tmp/nas_owl.d/settings"
+n0=$(calls sda)
+bump sda 1
+run_s 9200
+check "Abfrage nach Zugriffen" eq "$(calls sda)" "$((n0 + 1))"
+bump sda 1
+run_s 9900
+check "700 s spaeter: schon wieder eine Abfrage (Einstellung 600 s)" eq "$(calls sda)" "$((n0 + 2))"
+check "status.json nennt die Einstellungen" has "$JOUT/s.9900.json" '"settings":{"interval_s":300,"smart_min_age_s":600,"mdns":true}'
+printf 'smart_min_age_s=5\nmdns=1\ninterval_s=600' > "$R/tmp/nas_owl.d/settings"
+bump sda 1
+run_s 10600
+check "ungueltiger Wert uebergangen: 700 s reichen nicht (30 min)" eq "$(calls sda)" "$((n0 + 2))"
+check "status.json: smart_min_age_s 1800, letzte Zeile ohne Zeilenende gelesen" has "$JOUT/s.10600.json" '"settings":{"interval_s":600,"smart_min_age_s":1800,"mdns":true}'
+rm -f "$R/tmp/nas_owl.d/settings"
+check "keine Fehlerausgabe" [ ! -s "$JOUT/s.err" ]
 
 fi
 
@@ -232,6 +250,9 @@ check "mDNS-Datei mit Pfad" has "$R/etc/avahi/services/nas_owl.service" "<type>_
 check "Avahi neu geladen" has "$R/avahi.calls" "avahi-daemon -r"
 check "Seite verlinkt (beide Ordner)" [ -L "$WEB/index.html" ]
 check "Icon verlinkt (apps)" [ -L "$R/var/www/apps/nas_owl/nas_owl.png" ]
+check "settings.php nur hinter der Anmeldung (apps)" [ -L "$R/var/www/apps/nas_owl/settings.php" ]
+check "settings.php nicht im offenen Ordner" [ ! -e "$WEB/settings.php" ]
+check "status.json: Einstellungen = Voreinstellung" has "$ST" '"settings":{"interval_s":2,"smart_min_age_s":1800,"mdns":true}'
 check "eigene Plattenwerte an (smartctl da, kein Agent)" [ -f "$RUND/smart.on" ]
 check "smart_source app, Agent aus" has "$ST" '"smart_source":"app","agent":{"autostart":false,"running":false}'
 check "Log im RAM" has "$RUND/log" "Sammler gestartet"
@@ -456,6 +477,54 @@ sh "$A/start.sh" "$A"
 waitfor 15 [ -f "$ST" ]
 check "interval_s = 1 waehrend des Wiederaufbaus" has "$ST" '"interval_s":1,'
 check "md1 rebuilding, 17.3 %" has "$ST" '"progress_pct":17.3,'
+
+echo "L22 Einstellungen speichern wie settings.php (Intervall 300 s wie auf der NAS)"
+mkenv l22
+sh "$A/init.sh" "$A"
+export NASOWL_INTERVAL_IDLE=300
+sh "$A/start.sh" "$A"
+waitfor 15 [ -f "$ST" ]
+check "mDNS an (Voreinstellung)" [ -f "$R/etc/avahi/services/nas_owl.service" ]
+printf 'interval_s=600\nsmart_min_age_s=900\nmdns=0\n' | sh "$A/collect.sh" --settings
+check "--settings: Status 0" eq "$?" 0
+check "auf dem Volume gespeichert" has "$VOLD/.nas_owl/settings" "smart_min_age_s=900"
+check "RAM-Kopie" has "$RUND/settings" "mdns=0"
+check "mDNS sofort zurueckgezogen" [ ! -f "$R/etc/avahi/services/nas_owl.service" ]
+waitfor 10 has "$ST" '"mdns":false'
+check "Sammler schreibt sofort neu (USR1), nicht erst nach 300 s" has "$ST" '"interval_s":600,"smart_source":"app","agent":{"autostart":false,"running":false},"settings":{"interval_s":600,"smart_min_age_s":900,"mdns":false}'
+check "weiterhin genau 1 Sammler" eq "$(n_collectors)" 1
+check "Log: gespeichert" has "$RUND/log" "Einstellungen gespeichert: Intervall 600 s, SMART hoechstens alle 900 s, mDNS 0"
+cp "$VOLD/.nas_owl/settings" "$W/l22.vorher"
+for f in 'interval_s=5|smart_min_age_s=900|mdns=0' 'interval_s=600|smart_min_age_s=900' 'interval_s=600|interval_s=600|mdns=0' \
+    'interval_s=600|smart_min_age_s=900|mdns=0|foo=1' 'interval_s=600;reboot|smart_min_age_s=900|mdns=0' \
+    'interval_s=0600|smart_min_age_s=900|mdns=0' 'INTERVAL_S=600|smart_min_age_s=900|mdns=0'; do
+    printf '%s\n' "$f" | tr '|' '\n' | sh "$A/collect.sh" --settings
+    rc=$?
+    check "abgelehnt: $f" [ "$rc" -ne 0 ]
+done
+check "nach Ablehnungen unveraendert (Volume)" cmp -s "$W/l22.vorher" "$VOLD/.nas_owl/settings"
+check "nach Ablehnungen unveraendert (RAM)" cmp -s "$W/l22.vorher" "$RUND/settings"
+check "Log: abgelehnt" has "$RUND/log" "Einstellungen abgelehnt"
+printf 'mdns=1\nsmart_min_age_s=1800\ninterval_s=300' | sh "$A/collect.sh" --settings
+check "Reihenfolge egal, letzte Zeile ohne Zeilenende: gespeichert" has "$RUND/settings" "interval_s=300"
+check "mDNS wieder angekuendigt" [ -f "$R/etc/avahi/services/nas_owl.service" ]
+waitfor 10 has "$ST" '"mdns":true'
+check "status.json: zurueck auf 300 s" has "$ST" '"settings":{"interval_s":300,"smart_min_age_s":1800,"mdns":true}'
+printf 'interval_s=120\nsmart_min_age_s=1800\nmdns=0\n' | sh "$A/collect.sh" --settings
+sh "$A/stop.sh" "$A"
+rm -f "$RUND/settings"                  # RAM leer wie nach einem Neustart der NAS
+sh "$A/start.sh" "$A"
+waitfor 15 [ -f "$ST" ]
+check "nach Neustart: Einstellungen vom Volume" has "$RUND/settings" "interval_s=120"
+check "nach Neustart: keine mDNS-Datei" [ ! -f "$R/etc/avahi/services/nas_owl.service" ]
+check "Log: mDNS aus (Einstellung)" has "$RUND/log" "mDNS aus (Einstellung)"
+check "status.json: Intervall 120 s" has "$ST" '"settings":{"interval_s":120,"smart_min_age_s":1800,"mdns":false}'
+sh "$A/stop.sh" "$A"
+printf 'interval_s=900\nsmart_min_age_s=1800\nmdns=1\n' | sh "$A/collect.sh" --settings
+check "App aus: trotzdem gespeichert" has "$VOLD/.nas_owl/settings" "interval_s=900"
+check "App aus: keine mDNS-Datei" [ ! -f "$R/etc/avahi/services/nas_owl.service" ]
+check "App aus: kein Sammler gestartet" eq "$(n_collectors)" 0
+export NASOWL_INTERVAL_IDLE=2
 
 echo "L21 Protokolle nur im RAM"
 cleanup_procs

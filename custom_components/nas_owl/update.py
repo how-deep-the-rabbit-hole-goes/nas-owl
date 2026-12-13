@@ -26,7 +26,7 @@ Home Assistant installiert nichts auf der NAS. So geht das Update von Hand:
 
 1. Die Datei `MyCloudEX2Ultra_nas_owl_{latest}.bin` (bzw. für dein Modell) aus den Releases laden: {release_url}
    und die SHA-256-Prüfsumme vergleichen.
-2. WD-Dashboard öffnen → **Apps** → **Install an App manually** → die .bin-Datei wählen.
+2. WD-Dashboard öffnen → **Apps** → **App manuell installieren** → die .bin-Datei wählen.
    Die vorhandene App wird ersetzt; Geräte-ID und Agent bleiben erhalten.
 3. Etwa 1 Minute warten. Diese Anzeige verschwindet, sobald die NAS die neue Version meldet.
 

@@ -54,7 +54,15 @@ Home Assistant.
   disk models, a hash and the last 4 characters of the disk serial numbers, but no IP addresses, user names or full serial
   numbers.
 - **NAS app.** WD runs every app with full rights. The NAS Owl app only reads `/proc` and `/sys`, writes to RAM while running and
-  writes to the data volume once (its device ID). It opens no port of its own; WD's web server serves the file.
+  writes to the data volume only for its device ID and when you save its settings. It opens no port of its own; WD's web
+  server serves the file.
+- **Settings on the NAS app page.** Saving goes through `settings.php`, which the app links only below `/apps/nas_owl/`. WD's
+  web server serves that path only to browsers logged in to the dashboard. The script does not rely on a PHP login check and
+  refuses every other path itself. It accepts only POST with the header `X-NAS-Owl: 1` and, where the browser sends it,
+  `Sec-Fetch-Site: same-origin`, against requests from other web pages. It takes exactly three values from fixed lists and
+  passes them to the app's shell script on standard input, never on a command line; the shell script checks them again.
+  Should WD's web server ever serve `/apps/` without login, someone in the local network could change these three settings,
+  nothing else.
 - **Optional SMART Sniffer agent.** Its port 9099 answers in the local network without a password unless a token is set in its
   `config.yaml`.
 - **Releases.** Every release lists the SHA-256 checksum of the NAS app package. Compare it before installing the `.bin`.

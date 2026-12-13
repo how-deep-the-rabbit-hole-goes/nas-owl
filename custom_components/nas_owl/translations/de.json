@@ -18,7 +18,7 @@
       },
       "app_missing": {
         "title": "App NAS Owl nicht gefunden",
-        "description": "Die NAS unter {host} antwortet, aber `{path}` fehlt. Bitte die App auf der NAS installieren (Home Assistant installiert dort nichts):\n\n1. Die `.bin`-Datei für dein Modell von {release_url} laden und die SHA-256-Prüfsumme vergleichen.\n2. WD-Dashboard → **Apps** → **Install an App manually** → Datei wählen.\n3. Prüfen, ob die App eingeschaltet ist, eine Minute warten, dann erneut prüfen.\n\nMy-Cloud-Home-Geräte laufen mit einem anderen System ohne Apps und werden nicht unterstützt.",
+        "description": "Die NAS unter {host} antwortet, aber `{path}` fehlt. Bitte die App auf der NAS installieren (Home Assistant installiert dort nichts):\n\n1. Die `.bin`-Datei für dein Modell von {release_url} laden und die SHA-256-Prüfsumme vergleichen.\n2. WD-Dashboard → **Apps** → **App manuell installieren** → Datei wählen.\n3. Prüfen, ob die App eingeschaltet ist, eine Minute warten, dann erneut prüfen.\n\nMy-Cloud-Home-Geräte laufen mit einem anderen System ohne Apps und werden nicht unterstützt.",
         "menu_options": {
           "retry": "Erneut prüfen",
           "user": "Andere Adresse eingeben"

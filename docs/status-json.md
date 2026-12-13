@@ -3,7 +3,8 @@
 Written by the NAS app `nas_owl` to RAM (`/var/www/nas_owl/status.json`) and served by the NAS web server
 without login at `http://<nas>/nas_owl/status.json`. Read-only, static file, replaced atomically.
 
-- Rewritten every 300 s, every 60 s while a rebuild, resync, check, repair or reshape runs (`interval_s`).
+- Rewritten every 300 s (adjustable on the NAS app page), every 60 s while a rebuild, resync, check, repair or
+  reshape runs (`interval_s`).
 - Contains no full serial numbers, MAC addresses, IP addresses, host names, share or user names.
   Disk serial numbers appear only as `serial_hash` (first 16 hex chars of `sha256("nas_owl:" + serial)`) and as their last 4 characters.
 - Sources: `/proc/mdstat`, `/sys/block/md*/md/*`, `/proc/mounts`, `/proc/swaps`, `/sys/block/sd*/stat`,
@@ -16,14 +17,15 @@ without login at `http://<nas>/nas_owl/status.json`. Read-only, static file, rep
 | Field | Type | Meaning |
 |---|---|---|
 | `schema` | int | `1` |
-| `app` | object | `{"name": "nas_owl", "version": "1.0.3"}` |
+| `app` | object | `{"name": "nas_owl", "version": "1.0.4"}` |
 | `id` | string\|null | random UUID created once by the app, stored in `<volume>/.nas_owl/id` |
 | `model` | string\|null | e.g. `MyCloudEX2Ultra` (from `/usr/local/modules/files/model`) |
 | `generated_at` | int | NAS clock, Unix seconds (may be wrong right after boot - use `uptime_s` for ordering) |
 | `uptime_s` | int | NAS uptime when written |
-| `interval_s` | int | current write interval (300 or 60) |
+| `interval_s` | int | current write interval (`settings.interval_s`, or 60 while an array syncs) |
 | `smart_source` | `"app"`\|`"off"` | whether the app reads basic disk values itself (off if the SMART Sniffer agent is present) |
 | `agent` | object | `{"autostart": bool, "running": bool}` - SMART Sniffer agent started by the app |
+| `settings` | object | `{"interval_s": int, "smart_min_age_s": int, "mdns": bool}` - settings from the NAS app page (since NAS app 1.0.4) |
 | `arrays` | list | md arrays from `/proc/mdstat` |
 | `volumes` | list | mounts below `/mnt/HD/` |
 | `disks` | list | disks of the arrays/volumes |

@@ -6,6 +6,22 @@ version number, noted per entry.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-13
+
+NAS app 1.0.4.
+
+### Added
+
+- Settings on the NAS app page: write interval (1 to 15 minutes), interval of the app's own SMART queries (10 to 120 minutes)
+  and the mDNS announcement. Open it in the WD dashboard with Apps → NAS Owl → Configure. Saving works only behind the
+  dashboard login; the values are kept in `<volume>/.nas_owl/settings` and apply at once, without restarting the app.
+- `status.json` has a new field `settings` with these values.
+
+### Changed
+
+- The update entity offers NAS app 1.0.4.
+- The German setup dialog, update notes and guides use the button names of the German WD dashboard.
+
 ## [2.0.0] - 2026-12-10
 
 NAS app 1.0.3. **Breaking:** the project is now called NAS Owl (new domain `nas_owl`); see "Changed" for the switch.
@@ -96,5 +112,6 @@ First version of WD-NAS (NAS app 1.0.0, package ID `wd_nas`).
 - Alarms: event `wd_nas_alarm`, Home Assistant notifications, optional push to notify services/scripts, stored across restarts.
 - Card `custom:wd-nas-card` bundled with the integration.
 
-[Unreleased]: https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/releases/tag/v2.0.1
 [2.0.0]: https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/releases/tag/v2.0.0

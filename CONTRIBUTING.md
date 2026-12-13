@@ -31,7 +31,7 @@ throwaway containers.
 |---|---|
 | Lint | `ruff check .` |
 | Python tests (with and without Home Assistant) | `pip install "pytest-homeassistant==2026.11.0" && python -m pytest -q tests` |
-| Card | `node --test card/test/card.test.mjs` |
+| Card and NAS app page | `node --test card/test/card.test.mjs nas-app/tests/page.test.mjs` |
 | NAS app under BusyBox 1.30.1 | `sh nas-app/tests/run_busybox.sh` (Docker; download the BusyBox package first, see [tests/README.md](tests/README.md)) |
 | Shell lint | `shellcheck -s sh -S warning -e SC1091,SC2034,SC2154,SC3067 nas-app/nas_owl/*.sh` |
 | hassfest | `docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest` |

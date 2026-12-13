@@ -1,6 +1,6 @@
-# NAS Owl – Installationsanleitung (Version 2.0.0)
+# NAS Owl – Installationsanleitung (Version 2.0.1)
 
-> Integration und NAS-App haben eigene Versionsnummern. Diese Anleitung gilt für die Integration 2.0.0 mit der NAS-App 1.0.3.
+> Integration und NAS-App haben eigene Versionsnummern. Diese Anleitung gilt für die Integration 2.0.1 mit der NAS-App 1.0.4.
 > English version: [INSTALLATION.en.md](INSTALLATION.en.md).
 
 NAS Owl zeigt den Zustand der RAID-Verbünde, Volumes und Platten einer WD My Cloud mit OS 5 in Home Assistant,
@@ -16,7 +16,7 @@ Home Assistant verbunden. Ohne Gewähr; ersetzt kein Backup.
 
 | Teil | Wo | Was |
 |---|---|---|
-| NAS-App `nas_owl` | NAS (WD-Dashboard → Apps) | schreibt alle 5 Minuten (bei Wiederaufbau jede Minute) `status.json` in den RAM; startet auf Wunsch den SMART-Sniffer-Agenten; kündigt sich per mDNS an |
+| NAS-App `nas_owl` | NAS (WD-Dashboard → Apps) | schreibt alle 5 Minuten (einstellbar, bei Wiederaufbau jede Minute) `status.json` in den RAM; startet auf Wunsch den SMART-Sniffer-Agenten; kündigt sich per mDNS an (abschaltbar) |
 | Integration `nas_owl` | Home Assistant | holt `http://<NAS-IP>/nas_owl/status.json` (mit HTTPS `https://<NAS-IP>:8543/…`) jede Minute (ohne Anmeldung, nur lesend), Entitäten, Alarme |
 | Karte `custom:nas-owl-card` | Home Assistant | bringt die Integration selbst mit, keine eigene Installation |
 
@@ -24,11 +24,12 @@ Was die App auf der NAS tut und was nicht:
 - Sie liest nur Kernel-Speicher (`/proc/mdstat`, `/sys/block/md*`, `/proc/mounts`) und die Belegungszähler der Volumes.
   Kein `mdadm -D` (liest von den Platten), kein awk (gibt es auf der NAS nicht).
 - Sie schreibt im Betrieb nur in den RAM (`/tmp/nas_owl.d`, `/var/www/nas_owl`, `/etc/avahi/services`).
-  Auf das Datenvolume schreibt sie genau einmal: beim ersten Start die Geräte-ID `/mnt/HD/HD_a2/.nas_owl/id`.
+  Auf das Datenvolume schreibt sie nur beim ersten Start die Geräte-ID `/mnt/HD/HD_a2/.nas_owl/id` und wenn jemand
+  auf der NAS-Seite Einstellungen speichert (`/mnt/HD/HD_a2/.nas_owl/settings`, siehe Teil G).
 - Die Schleife läuft aus einer Kopie im RAM und liest nichts vom Datenvolume. Ihr Protokoll liegt im RAM.
 - Den optionalen SMART-Sniffer-Agenten startet sie mit Ausgabe in den RAM (`/tmp/nas_owl.d/agent.log`).
 - Eigene SMART-Werte (nur ohne SMART Sniffer): `smartctl -d sat -n standby,3`, nur wenn die Platte seit der letzten Abfrage
-  ohnehin Zugriffe hatte, höchstens alle 30 Minuten. Eine schlafende Platte wird nie geweckt.
+  ohnehin Zugriffe hatte, höchstens alle 30 Minuten (einstellbar). Eine schlafende Platte wird nie geweckt.
 
 ## Voraussetzungen
 
@@ -41,18 +42,18 @@ Was die App auf der NAS tut und was nicht:
 ## Teil A – NAS-App installieren
 
 **A1 Paket holen.** Aus den [Releases](https://github.com/how-deep-the-rabbit-hole-goes/nas-owl/releases) die Datei für dein Modell laden,
-für die EX2 Ultra `MyCloudEX2Ultra_nas_owl_1.0.3.bin`, dazu die `.sha256`, beide in denselben Ordner, und die Prüfsumme
+für die EX2 Ultra `MyCloudEX2Ultra_nas_owl_1.0.4.bin`, dazu die `.sha256`, beide in denselben Ordner, und die Prüfsumme
 prüfen (unter Linux `sha256sum -c`):
 ```bash
-shasum -a 256 -c MyCloudEX2Ultra_nas_owl_1.0.3.bin.sha256
+shasum -a 256 -c MyCloudEX2Ultra_nas_owl_1.0.4.bin.sha256
 ```
-Erwartet: `MyCloudEX2Ultra_nas_owl_1.0.3.bin: OK`. Die `.bin` aufheben: Nach Firmware-Updates kann die App fehlen und muss neu installiert werden.
+Erwartet: `MyCloudEX2Ultra_nas_owl_1.0.4.bin: OK`. Die `.bin` aufheben: Nach Firmware-Updates kann die App fehlen und muss neu installiert werden.
 
-**A2 Installieren.** WD-Dashboard → Apps → **Install an App manually** → die `.bin`.
+**A2 Installieren.** WD-Dashboard → Apps → **App manuell installieren** → die `.bin`.
 Erwartung: „NAS Owl“ erscheint in der App-Liste und ist eingeschaltet. Sonst den Schalter einschalten.
 
 **A3 Prüfen.** Im Browser `http://<NAS-IP>/nas_owl/status.json` öffnen (ohne Anmeldung). Die Datei beginnt mit
-`{"schema":1,"app":{"name":"nas_owl","version":"1.0.3"}`. Per SSH genauer:
+`{"schema":1,"app":{"name":"nas_owl","version":"1.0.4"}`. Per SSH genauer:
 ```text
 cat /tmp/nas_owl.d/log
 head -c 400 /var/www/nas_owl/status.json; echo
@@ -178,14 +179,30 @@ actions:
 ## Teil F – Updates
 
 - **NAS-App:** Ist die App älter, als die Integration erwartet, zeigt die Entität „NAS-App“ (Einstellungen → Updates)
-  ein Update mit Link auf die Releases. Dort die neue `.bin` laden und wie in A2 über **Install an App manually** installieren.
+  ein Update mit Link auf die Releases. Dort die neue `.bin` laden und wie in A2 über **App manuell installieren** installieren.
   Die Paket-ID bleibt gleich, es ist also ein echtes Update: Geräte-ID und Agent-Ordner bleiben, App und Agent starten kurz neu.
   Danach A3.
 - **Integration:** in HACS aktualisieren (Einstellungen → Updates) oder wie in C1 den Ordner ersetzen; danach Home Assistant neu starten.
 - Integration und NAS-App haben eigene Versionen. Eine neue Integration braucht nicht immer eine neue App; welche App sie
   erwartet, steht in den Release-Notizen und in der Update-Entität.
 
-## Teil G – Schalter, Pfade, Protokolle auf der NAS
+## Teil G – Einstellungen, Schalter, Pfade, Protokolle auf der NAS
+
+**Einstellungen auf der NAS-Seite.** WD-Dashboard → Apps → NAS Owl → **Konfigurieren** öffnet die Seite der App. Die Einstellungen
+stehen unter dem Zustand:
+
+| Einstellung | Auswahl | Voreinstellung | Hinweis |
+|---|---|---|---|
+| status.json schreiben alle | 1, 2, 5, 10, 15 min | 5 min | Home Assistant meldet einen Ausfall nach dem Dreifachen. Bei Wiederaufbau oder Prüfung bleibt es jede Minute. |
+| SMART-Werte höchstens alle | 10, 15, 30, 60, 120 min | 30 min | Nur für die eigenen SMART-Werte (ohne SMART Sniffer). Eine schlafende Platte wird nie geweckt. |
+| Im Netz ankündigen (mDNS) | an, aus | an | Aus: Home Assistant findet die NAS nur noch per DHCP (Standardname) oder über die IP. |
+
+**Speichern** schreibt `/mnt/HD/HD_a2/.nas_owl/settings` (weckt die Platten einmal) und wirkt sofort, ohne Neustart der
+App. Gespeichert wird über `settings.php`. Die Datei liegt nur unter `/apps/nas_owl/`; dorthin lässt die NAS nur Browser,
+die im Dashboard angemeldet sind. Unter der offenen Adresse `/nas_owl/` gibt es sie nicht, dort zeigt die Seite keine
+Einstellungen.
+
+**Schalter.**
 
 | Datei | Wirkung (beim nächsten Start der App) |
 |---|---|
@@ -202,6 +219,7 @@ danach im Dashboard den Schalter der App aus- und wieder einschalten.
 |---|---|
 | `/mnt/HD/HD_a2/Nas_Prog/nas_owl` | App (vom Dashboard installiert) |
 | `/mnt/HD/HD_a2/.nas_owl/id` | Geräte-ID (bleibt bei Neuinstallation, Home Assistant erkennt die NAS wieder) |
+| `/mnt/HD/HD_a2/.nas_owl/settings` | Einstellungen der NAS-Seite (bleiben bei Neuinstallation; löschen = Voreinstellungen ab dem nächsten Start) |
 | `/mnt/HD/HD_a2/.smartha/` | optionaler SMART-Sniffer-Agent mit `config.yaml` |
 | `/tmp/nas_owl.d/log` | Protokoll der App (RAM, bei 64 KB nach `log.1`) |
 | `/tmp/nas_owl.d/agent.log` | Ausgabe des SMART-Sniffer-Agenten (RAM, bei 256 KB gekürzt) |
@@ -254,7 +272,7 @@ sh /mnt/HD/HD_a2/Nas_Prog/nas_owl/collect.sh --print
 ## Teil I – Rückbau
 
 1. Home Assistant: Integration NAS Owl löschen (entfernt auch die Karte aus den Ressourcen).
-2. WD-Dashboard: Apps → NAS Owl → Entfernen. Dabei laufen `stop.sh` (Sammler und Agent aus), `clean.sh`, `remove.sh`.
+2. WD-Dashboard: Apps → NAS Owl → Deinstallieren. Dabei laufen `stop.sh` (Sammler und Agent aus), `clean.sh`, `remove.sh`.
 3. SSH, prüfen:
 ```text
 ls -ld /mnt/HD/HD_a2/Nas_Prog/nas_owl /var/www/nas_owl /etc/avahi/services/nas_owl.service 2>&1; echo "pidof: $(pidof smartha-agent-linux-arm)"

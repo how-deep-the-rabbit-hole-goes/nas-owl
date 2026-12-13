@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 #
 # Grundregel: Im Betrieb schreibt die App nur in den RAM (/tmp, /var/www, /etc/avahi).
-# Auf das Datenvolume schreibt sie genau einmal: beim ersten Start die Geraete-ID ($STATE_DIR/id).
+# Auf das Datenvolume schreibt sie nur beim ersten Start die Geraete-ID ($STATE_DIR/id) und wenn jemand
+# auf der NAS-Seite Einstellungen speichert ($STATE_DIR/settings).
 # Die Schleife des Sammlers laeuft aus einer Kopie im RAM und liest nichts vom Datenvolume.
 # Kein awk: auf dem NAS gibt es kein awk im Suchpfad.
 
@@ -20,10 +21,12 @@ case ${APPDIR:-} in
     */Nas_Prog/nas_owl) VOL=${APPDIR%/Nas_Prog/nas_owl} ;;
     *)                 VOL=${NASOWL_VOL:-$R/mnt/HD/HD_a2} ;;
 esac
-STATE_DIR=$VOL/.nas_owl                  # dauerhaft: id (einmal geschrieben) und Schalter-Dateien
+STATE_DIR=$VOL/.nas_owl                  # dauerhaft: id (einmal geschrieben), Schalter-Dateien, Einstellungen
+SETTINGS=$STATE_DIR/settings            # Einstellungen der NAS-Seite (nur beim Speichern geschrieben)
 AGENT_DIR=$VOL/.smartha                 # Agent und config.yaml (bleiben unveraendert)
 WEB_DIR=$R/var/www/$APP                 # vom WD-Webserver ohne Anmeldung ausgeliefert (RAM)
-WEB_DIRS="$WEB_DIR $R/var/www/apps/$APP"    # Seite und Icon: Pfad laut WD-SDK und OS5-Pfad
+APPS_DIR=$R/var/www/apps/$APP           # nur nach Anmeldung im Dashboard erreichbar (prueft nasAdmin)
+WEB_DIRS="$WEB_DIR $APPS_DIR"           # Seite und Icon: Pfad laut WD-SDK und OS5-Pfad
 STATUS_JSON=$WEB_DIR/status.json
 AVAHI_DIR=$R/etc/avahi/services         # mDNS-Ankuendigung ueber WDs Avahi (RAM)
 AVAHI_FILE=$AVAHI_DIR/$APP.service
@@ -41,14 +44,18 @@ AGENT_ON=$RUN/agent.on                  # vorhanden = Agent-Autostart aktiv (bei
 SMART_ON=$RUN/smart.on                  # vorhanden = eigene Plattenwerte per smartctl aktiv
 AGENT_LOG=$RUN/agent.log                # Ausgabe des Agenten: im RAM statt auf dem Datenvolume
 DISK_STATE=$RUN/disks.state             # Zugriffszaehler der Platten vom letzten Lauf
+SETTINGS_RAM=$RUN/settings              # RAM-Kopie der Einstellungen (liest die Schleife)
 MOUNT_WAIT=${NASOWL_MOUNT_WAIT:-600}     # max. Wartezeit auf das Volume in s
 NET_WAIT=${NASOWL_NET_WAIT:-120}         # max. Wartezeit auf das Netzwerk in s (nur fuer den Agenten)
 LOCK_MAX=60                             # aeltere Sperre gilt als verwaist (gehalten wird sie nur kurz)
 LOCK_WAIT=90                            # so lange wartet ein Start auf die Sperre
 STOP_LOCK_WAIT=30                       # so lange wartet ein Stopp auf die Sperre
-INTERVAL_IDLE=${NASOWL_INTERVAL_IDLE:-300}   # status.json alle 5 Minuten neu schreiben
+DEF_INTERVAL=${NASOWL_INTERVAL_IDLE:-300}    # status.json alle 5 Minuten neu schreiben (Einstellung interval_s)
 INTERVAL_SYNC=${NASOWL_INTERVAL_SYNC:-60}    # waehrend Wiederaufbau oder Pruefung jede Minute
-SMART_MIN_AGE=${NASOWL_SMART_MIN_AGE:-1800}  # eigene SMART-Abfrage hoechstens alle 30 Minuten
+DEF_SMART_AGE=${NASOWL_SMART_MIN_AGE:-1800}  # eigene SMART-Abfrage hoechstens alle 30 Minuten (smart_min_age_s)
+INTERVAL_IDLE=$DEF_INTERVAL             # gilt jeweils, gesetzt von settings_load
+SMART_MIN_AGE=$DEF_SMART_AGE
+MDNS=1                                  # mDNS-Ankuendigung an (Einstellung mdns)
 LOG_MAX=65536
 AGENT_LOG_MAX=262144
 NL='
@@ -289,7 +296,15 @@ ensure_id() {
 }
 
 decide_features() {
-    # Einmal beim Start festlegen (liest das Volume nur hier): Agent-Autostart und eigene Plattenwerte.
+    # Einmal beim Start festlegen (liest das Volume nur hier): Einstellungen, Agent-Autostart, eigene Plattenwerte.
+    if [ -f "$SETTINGS" ]; then
+        cp "$SETTINGS" "$SETTINGS_RAM.tmp.$$" 2>/dev/null && mv -f "$SETTINGS_RAM.tmp.$$" "$SETTINGS_RAM" 2>/dev/null ||
+            rm -f "$SETTINGS_RAM.tmp.$$" 2>/dev/null
+    else
+        rm -f "$SETTINGS_RAM" 2>/dev/null
+    fi
+    settings_load
+    [ -f "$SETTINGS_RAM" ] && log "Einstellungen: $(settings_text)"
     rm -f "$AGENT_ON" "$SMART_ON"
     _agent_files=
     [ -x "$AGENT_DIR/$AGENT_BIN" ] && [ -f "$AGENT_DIR/config.yaml" ] && _agent_files=1
@@ -308,6 +323,90 @@ decide_features() {
         : > "$SMART_ON"
     else
         log "eigene Plattenwerte aus: smartctl nicht gefunden"
+    fi
+    return 0
+}
+
+# ---------- Einstellungen der NAS-Seite (settings.php -> collect.sh --settings) ----------
+
+settings_ok() {
+    # $1 = Zeile "schluessel=wert": nur bekannte Schluessel mit den Werten, die die NAS-Seite anbietet
+    case $1 in
+        interval_s=60|interval_s=120|interval_s=300|interval_s=600|interval_s=900) return 0 ;;
+        smart_min_age_s=600|smart_min_age_s=900|smart_min_age_s=1800|smart_min_age_s=3600|smart_min_age_s=7200) return 0 ;;
+        mdns=0|mdns=1) return 0 ;;
+    esac
+    return 1
+}
+
+settings_load() {
+    # Voreinstellungen, darueber die gueltigen Zeilen der RAM-Kopie (ungueltige werden uebergangen)
+    INTERVAL_IDLE=$DEF_INTERVAL
+    SMART_MIN_AGE=$DEF_SMART_AGE
+    MDNS=1
+    [ -f "$SETTINGS_RAM" ] || return 0
+    while read -r _l || [ -n "$_l" ]; do
+        settings_ok "$_l" || continue
+        case $_l in
+            interval_s=*)      INTERVAL_IDLE=${_l#*=} ;;
+            smart_min_age_s=*) SMART_MIN_AGE=${_l#*=} ;;
+            mdns=*)            MDNS=${_l#*=} ;;
+        esac
+    done 2>/dev/null < "$SETTINGS_RAM"
+    return 0
+}
+
+settings_text() {
+    echo "Intervall $INTERVAL_IDLE s, SMART hoechstens alle $SMART_MIN_AGE s, mDNS $MDNS"
+}
+
+settings_save() {
+    # Neue Einstellungen von stdin: alle drei Schluessel, je einmal, nur erlaubte Werte - sonst bleibt alles.
+    # Dann dauerhaft aufs Volume (weckt die Platten einmal), in den RAM und sofort anwenden, falls die App laeuft.
+    run_dir || { log "FEHLER: Einstellungen: $RUN nicht nutzbar"; return 1; }
+    _txt=
+    _keys=' '
+    _n=0
+    while read -r _l || [ -n "$_l" ]; do
+        [ -n "$_l" ] || continue
+        if ! settings_ok "$_l"; then
+            log "WARNUNG: Einstellungen abgelehnt (unbekannter Schluessel oder Wert)"
+            return 1
+        fi
+        case $_keys in *" ${_l%%=*} "*)
+            log "WARNUNG: Einstellungen abgelehnt (Schluessel doppelt)"
+            return 1 ;;
+        esac
+        _keys="$_keys${_l%%=*} "
+        _txt="$_txt$_l$NL"
+        _n=$((_n + 1))
+    done
+    if [ "$_n" -ne 3 ]; then
+        log "WARNUNG: Einstellungen abgelehnt (nicht alle drei Schluessel)"
+        return 1
+    fi
+    if ! printf '%s' "$_txt" 2>/dev/null > "$SETTINGS_RAM.new.$$"; then
+        rm -f "$SETTINGS_RAM.new.$$" 2>/dev/null
+        log "FEHLER: Einstellungen nicht in $RUN schreibbar"
+        return 1
+    fi
+    if vol_mounted && mkdir -p "$STATE_DIR" 2>/dev/null && cp "$SETTINGS_RAM.new.$$" "$SETTINGS.tmp.$$" 2>/dev/null &&
+        mv -f "$SETTINGS.tmp.$$" "$SETTINGS" 2>/dev/null; then
+        :
+    else
+        rm -f "$SETTINGS.tmp.$$" 2>/dev/null
+        log "WARNUNG: Einstellungen nicht auf $SETTINGS speicherbar - gelten nur bis zum Neustart"
+    fi
+    mv -f "$SETTINGS_RAM.new.$$" "$SETTINGS_RAM" 2>/dev/null
+    settings_load
+    log "Einstellungen gespeichert: $(settings_text)"
+    if [ ! -f "$STOPFLAG" ] && collector_pid; then
+        if [ "$MDNS" = 1 ]; then
+            [ -f "$AVAHI_FILE" ] || avahi_publish
+        else
+            avahi_withdraw
+        fi
+        kill -USR1 "$_cp" 2>/dev/null   # Sammler schreibt sofort neu und wartet danach im neuen Intervall
     fi
     return 0
 }

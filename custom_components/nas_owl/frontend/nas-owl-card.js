@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-export const CARD_VERSION = "2.0.0";
+export const CARD_VERSION = "2.0.1";
 export const DOMAIN = "nas_owl";
 export const SMART_SNIFFER = "smart_sniffer";
 
